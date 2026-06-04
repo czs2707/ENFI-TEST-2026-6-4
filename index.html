@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>老年神经重症ENFI风险预测</title>
+<style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; background: linear-gradient(135deg, #f5f7fa 0%, #e4e8ec 100%); min-height: 100vh; padding: 20px; }
+    .container { max-width: 900px; margin: 0 auto; background: white; border-radius: 16px; box-shadow: 0 8px 32px rgba(0,0,0,0.08); overflow: hidden; }
+    .header { background: linear-gradient(135deg, #1E3A5F 0%, #2E5984 100%); color: white; padding: 30px; text-align: center; }
+    .header h1 { font-size: 24px; font-weight: 600; margin-bottom: 8px; }
+    .header p { font-size: 14px; opacity: 0.85; }
+    .body { padding: 30px; }
+    .section-title { font-size: 16px; font-weight: 600; color: #1E3A5F; margin: 20px 0 12px 0; padding-bottom: 8px; border-bottom: 2px solid #e8eef4; display: flex; align-items: center; gap: 8px; }
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 20px; }
+    .form-group { display: flex; flex-direction: column; gap: 4px; }
+    .form-group.full { grid-column: 1 / -1; }
+    label { font-size: 13px; color: #444; font-weight: 500; }
+    input, select { padding: 10px 12px; border: 1px solid #d0d5dd; border-radius: 8px; font-size: 14px; background: #fafbfc; transition: border-color 0.2s; }
+    input:focus, select:focus { outline: none; border-color: #2E86AB; background: white; }
+    .btn-container { text-align: center; margin: 30px 0 10px 0; }
+    button { background: linear-gradient(135deg, #1E3A5F 0%, #2E86AB 100%); color: white; border: none; padding: 14px 48px; font-size: 16px; font-weight: 600; border-radius: 10px; cursor: pointer; transition: transform 0.2s, box-shadow 0.2s; }
+    button:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(46,134,171,0.35); }
+    button:active { transform: translateY(0); }
+    .result { margin-top: 24px; padding: 24px; border-radius: 12px; text-align: center; display: none; }
+    .result.show { display: block; animation: fadeIn 0.4s ease; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    .result.prob { font-size: 42px; font-weight: 700; color: #1E3A5F; margin: 10px 0; }
+    .result.level { font-size: 18px; font-weight: 600; padding: 8px 24px; border-radius: 20px; display: inline-block; margin: 10px 0; }
+    .risk-high { background: #ffebee; color: #c62828; }
+    .risk-medium { background: #fff3e0; color: #ef6c00; }
+    .risk-low { background: #e8f5e9; color: #2e7d32; }
+    .advice { text-align: left; font-size: 14px; line-height: 1.7; color: #444; margin-top: 16px; padding: 16px; background: #f8fafc; border-radius: 8px; border-left: 4px solid #2E86AB; }
+    .footer { text-align: center; font-size: 12px; color: #888; padding: 20px; border-top: 1px solid #eee; margin-top: 20px; }
+    .divider { height: 1px; background: #e8eef4; margin: 16px 0; }
+    @media (max-width: 600px) { .form-grid { grid-template-columns: 1fr; } .header h1 { font-size: 18px; } }
+</style>
+</head>
+<body>
+<div class="container">
+    <div class="header">
+        <h1>🏥 老年神经重症患者ENFI风险预测</h1>
+        <p>基于机器学习的肠内营养喂养不耐受风险预测模型 | 广州医科大学附属番禺中心医院</p>
+    </div>
+    <div class="body">
+        <div class="section-title">📋 一般资料</div>
+        <div class="form-grid">
+            <div class="form-group"><label>年龄(岁)</label><input type="number" id="age" value="75" min="60" max="100"></div>
+            <div class="form-group"><label>性别</label><select id="gender"><option value="0">女</option><option value="1">男</option></select></div>
+            <div class="form-group"><label>BMI(kg/m²)</label><input type="number" id="bmi" value="22" step="0.1" min="15" max="35"></div>
+            <div class="form-group"><label>GCS评分</label><input type="number" id="gcs" value="8" min="3" max="15"></div>
+            <div class="form-group"><label>高血压</label><select id="hypertension"><option value="0">否</option><option value="1">是</option></select></div>
+            <div class="form-group"><label>糖尿病</label><select id="diabetes"><option value="0">否</option><option value="1">是</option></select></div>
+            <div class="form-group"><label>心脏病</label><select id="heart_disease"><option value="0">否</option><option value="1">是</option></select></div>
+            <div class="form-group"><label>其他基础疾病</label><select id="other_comorbidities"><option value="0">否</option><option value="1">是</option></select></div>
+        </div>
+
+        <div class="section-title">📊 临床评估</div>
+        <div class="form-grid">
+            <div class="form-group"><label>NRS2002评分</label><input type="number" id="nrs2002" value="4" min="0" max="6"></div>
+            <div class="form-group"><label>APACHE II评分</label><input type="number" id="apache2" value="25" min="0" max="50"></div>
+            <div class="form-group"><label>体温(°C)</label><input type="number" id="body_temp" value="37.5" step="0.1" min="35" max="42"></div>
+        </div>
+
+        <div class="section-title">💉 治疗措施</div>
+        <div class="form-grid">
+            <div class="form-group"><label>手术</label><select id="surgery"><option value="0">否</option><option value="1">是</option></select></div>
+            <div class="form-group"><label>脑室引流</label><select id="ventricular_drainage"><option value="0">否</option><option value="1">是</option></select></div>
+            <div class="form-group"><label>CRRT</label><select id="crrt"><option value="0">否</option><option value="1">是</option></select></div>
+            <div class="form-group"><label>机械通气</label><select id="mechanical_ventilation"><option value="0">否</option><option value="1">是</option></select></div>
+            <div class="form-group"><label>机械通气时间(天)</label><input type="number" id="ventilation_days" value="5" min="0" max="60"></div>
+            <div class="form-group"><label>镇静</label><select id="sedation"><option value="0">否</option><option value="1">是</option></select></div>
+            <div class="form-group"><label>镇痛</label><select id="analgesia"><option value="0">否</option><option value="1">是</option></select></div>
+            <div class="form-group"><label>抑酸药(PPI)</label><select id="acid_suppression"><option value="0">否</option><option value="1" selected>是</option></select></div>
+            <div class="form-group"><label>钾制剂</label><select id="potassium_supplement"><option value="0">否</option><option value="1">是</option></select></div>
+            <div class="form-group"><label>血管活性药物</label><select id="vasoactive_drugs"><option value="0">否</option><option value="1">是</option></select></div>
+            <div class="form-group"><label>促胃动力药</label><select id="prokinetics"><option value="0">否</option><option value="1">是</option></select></div>
+            <div class="form-group"><label>抗生素</label><select id="antibiotics"><option value="0">否</option><option value="1" selected>是</option></select></div>
+            <div class="form-group"><label>糖皮质激素</label><select id="glucocorticoids"><option value="0">否</option><option value="1">是</option></select></div>
+            <div class="form-group"><label>利尿剂</label><select id="diuretics"><option value="0">否</option><option value="1">是</option></select></div>
+        </div>
+
+        <div class="section-title">🍼 EN实施情况</div>
+        <div class="form-grid">
+            <div class="form-group"><label>置管途径</label><select id="en_route"><option value="0">鼻胃管</option><option value="1">鼻肠管</option><option value="2">胃造瘘</option></select></div>
+            <div class="form-group"><label>营养液类型</label><select id="nutrition_type"><option value="0">整蛋白型</option><option value="1">短肽型</option><option value="2">疾病专用型</option><option value="3">免疫增强型</option></select></div>
+            <div class="form-group"><label>EN每日总量(ml)</label><input type="number" id="en_daily_volume" value="1200" min="200" max="2500" step="50"></div>
+            <div class="form-group"><label>EN开始时间(小时)</label><input type="number" id="en_start_time" value="30" min="0" max="96"></div>
+            <div class="form-group"><label>喂养方式</label><select id="feeding_method"><option value="0">持续泵入</option><option value="1">间歇重力滴注</option><option value="2">推注</option></select></div>
+        </div>
+
+        <div class="section-title">🧪 实验室指标</div>
+        <div class="form-grid">
+            <div class="form-group"><label>血糖(mmol/L)</label><input type="number" id="blood_glucose" value="8" step="0.1" min="2" max="25"></div>
+            <div class="form-group"><label>红细胞(×10¹²/L)</label><input type="number" id="rbc" value="3.8" step="0.1" min="2" max="6.5"></div>
+            <div class="form-group"><label>血红蛋白(g/L)</label><input type="number" id="hemoglobin" value="120" min="60" max="180"></div>
+            <div class="form-group"><label>白细胞(×10⁹/L)</label><input type="number" id="wbc" value="9" step="0.1" min="1" max="35"></div>
+            <div class="form-group"><label>血小板(×10⁹/L)</label><input type="number" id="platelet" value="200" min="20" max="600"></div>
+            <div class="form-group"><label>白蛋白(g/L)</label><input type="number" id="albumin" value="35" step="0.1" min="15" max="55"></div>
+            <div class="form-group"><label>乳酸(mmol/L)</label><input type="number" id="lactate" value="1.5" step="0.1" min="0.3" max="12"></div>
+            <div class="form-group"><label>血钾(mmol/L)</label><input type="number" id="serum_k" value="4" step="0.1" min="2.5" max="7"></div>
+            <div class="form-group"><label>血钠(mmol/L)</label><input type="number" id="serum_na" value="140" min="120" max="170"></div>
+            <div class="form-group"><label>血氯(mmol/L)</label><input type="number" id="serum_cl" value="103" min="80" max="130"></div>
+            <div class="form-group"><label>血钙(mmol/L)</label><input type="number" id="serum_ca" value="2.1" step="0.01" min="1.5" max="3"></div>
+            <div class="form-group"><label>CRP(mg/L)</label><input type="number" id="crp" value="35" step="0.1" min="0.1" max="500"></div>
+        </div>
+
+        <div class="btn-container">
+            <button onclick="predict()">🚀 预测ENFI风险</button>
+        </div>
+
+        <div id="result" class="result">
+            <div style="font-size:15px;color:#666;">ENFI发生概率</div>
+            <div class="prob" id="prob"></div>
+            <div id="level"></div>
+            <div class="advice" id="advice"></div>
+        </div>
+    </div>
+    <div class="footer">
+        <b>广州医科大学附属番禺中心医院 重症医学科二区</b><br>
+        模型基于900例回顾性数据构建 | AUC=0.620 | 仅供临床参考，不作为唯一诊断依据<br>
+        项目编号: 2026-Z04-XXX
+    </div>
+</div>
+
+<script>
+// 连续变量标准化参数
+const varStats = {
+    age: {mean: 72.6143, std: 7.6855},
+    bmi: {mean: 22.2232, std: 3.3301},
+    gcs: {mean: 7.8619, std: 2.8987},
+    nrs2002: {mean: 3.7206, std: 1.2999},
+    apache2: {mean: 24.6667, std: 8.2791},
+    body_temp: {mean: 37.4732, std: 0.9274},
+    ventilation_days: {mean: 9.1492, std: 10.2843},
+    en_daily_volume: {mean: 1244.6698, std: 341.6618},
+    en_start_time: {mean: 32.2444, std: 13.1178},
+    blood_glucose: {mean: 8.7316, std: 3.1801},
+    rbc: {mean: 3.7981, std: 0.6328},
+    hemoglobin: {mean: 117.4286, std: 20.4367},
+    wbc: {mean: 10.3230, std: 4.8976},
+    platelet: {mean: 213.8714, std: 83.4220},
+    albumin: {mean: 35.0463, std: 6.8555},
+    lactate: {mean: 1.5363, std: 1.0249},
+    serum_k: {mean: 4.0030, std: 0.4896},
+    serum_na: {mean: 140.1921, std: 5.0451},
+    serum_cl: {mean: 102.7857, std: 4.9999},
+    serum_ca: {mean: 2.1435, std: 0.2533},
+    crp: {mean: 51.4065, std: 55.5173}
+};
+
+const continuousVars = ['age', 'bmi', 'gcs', 'nrs2002', 'apache2', 'body_temp', 'ventilation_days', 'en_daily_volume', 'en_start_time', 'blood_glucose', 'rbc', 'hemoglobin', 'wbc', 'platelet', 'albumin', 'lactate', 'serum_k', 'serum_na', 'serum_cl', 'serum_ca', 'crp'];
+const intercept = -0.898456;
+const coefs = {'age': 0.19992248704495225, 'gender': -0.004981852646149072, 'bmi': -0.15029774578111224, 'gcs': -0.16080131023819552, 'hypertension': 0.09570434625317827, 'diabetes': 0.11983659167681662, 'heart_disease': -0.07703287314311649, 'other_comorbidities': -0.1372731070630456, 'nrs2002': 0.2667985523041118, 'apache2': 0.0883721484096416, 'body_temp': 0.027422670235743515, 'surgery': 0.03457919131855862, 'ventricular_drainage': -0.17832501400582126, 'crrt': -0.16612468964172045, 'mechanical_ventilation': 0.11807132105120374, 'ventilation_days': 0.31988433506864744, 'sedation': 0.32243499629960276, 'analgesia': 0.07191610015441449, 'acid_suppression': 0.066568416218016, 'potassium_supplement': -0.07380911567746905, 'vasoactive_drugs': 0.42855916147936307, 'prokinetics': -0.3925992230657744, 'antibiotics': -0.055970279481237936, 'glucocorticoids': -0.15466795319080995, 'diuretics': 0.13111929433038128, 'en_route': 0.019139045137518854, 'nutrition_type': -0.0241006599266461, 'en_daily_volume': -0.07369507714626833, 'en_start_time': 0.006266795782785568, 'feeding_method': 0.387344001670656, 'blood_glucose': 0.015526908992361926, 'rbc': -8.555382279241473e-05, 'hemoglobin': -0.08738934005542057, 'wbc': 0.035116935613179905, 'platelet': 0.037945946543835256, 'albumin': -0.12729139461833444, 'lactate': 0.16602260769533606, 'serum_k': 0.07198058063469502, 'serum_na': -0.20996214226616083, 'serum_cl': 0.07774458741451597, 'serum_ca': 0.07496652247694642, 'crp': -0.028684989667422646};
+
+function getInput() {
+    const ids = ['age','gender','bmi','gcs','hypertension','diabetes','heart_disease',
+        'other_comorbidities','nrs2002','apache2','body_temp','surgery','ventricular_drainage',
+        'crrt','mechanical_ventilation','ventilation_days','sedation','analgesia',
+        'acid_suppression','potassium_supplement','vasoactive_drugs','prokinetics',
+        'antibiotics','glucocorticoids','diuretics','en_route','nutrition_type',
+        'en_daily_volume','en_start_time','feeding_method','blood_glucose','rbc',
+        'hemoglobin','wbc','platelet','albumin','lactate','serum_k','serum_na',
+        'serum_cl','serum_ca','crp'];
+    const data = {};
+    ids.forEach(id => { data[id] = parseFloat(document.getElementById(id).value); });
+    return data;
+}
+
+function standardize(val, mean, std) {
+    return (val - mean) / std;
+}
+
+function sigmoid(x) {
+    return 1 / (1 + Math.exp(-x));
+}
+
+function predict() {
+    const data = getInput();
+
+    // 标准化连续变量
+    const scaled = {...data};
+    continuousVars.forEach(v => {
+        scaled[v] = standardize(data[v], varStats[v].mean, varStats[v].std);
+    });
+
+    // 计算logit
+    let logit = intercept;
+    for (const [varName, coef] of Object.entries(coefs)) {
+        logit += coef * scaled[varName];
+    }
+
+    const prob = sigmoid(logit);
+
+    // 风险分级
+    let level, levelClass, advice;
+    if (prob >= 0.5) {
+        level = '高风险';
+        levelClass = 'risk-high';
+        advice = '<b>⚠️ 临床建议（高风险）:</b><br>1. 优先选择鼻肠管或胃造瘘途径<br>2. 使用短肽型/疾病专用型营养液<br>3. 持续泵入，起始20-30ml/h缓慢递增<br>4. 预防性使用促胃动力药（甲氧氯普胺/红霉素）<br>5. 每4h评估胃残余量，>200ml暂停<br>6. 床头抬高30-45°<br>7. 必要时联合肠外营养';
+    } else if (prob >= 0.3) {
+        level = '中风险';
+        levelClass = 'risk-medium';
+        advice = '<b>⚡ 临床建议（中风险）:</b><br>1. 持续泵入喂养<br>2. 起始30-40ml/h，每12-24h增量<br>3. 每6h评估胃残余量<br>4. 监测腹胀/腹泻/反流症状<br>5. 如条件允许使用短肽型营养液';
+    } else {
+        level = '低风险';
+        levelClass = 'risk-low';
+        advice = '<b>✅ 临床建议（低风险）:</b><br>1. 按标准EN方案喂养<br>2. 起始40-50ml/h<br>3. 每8h评估胃残余量<br>4. 常规监测腹部体征<br>5. 按指南推荐速度增量';
+    }
+
+    // 显示结果
+    document.getElementById('prob').textContent = (prob * 100).toFixed(1) + '%';
+    document.getElementById('level').innerHTML = '<span class="level ' + levelClass + '">' + level + '</span>';
+    document.getElementById('advice').innerHTML = advice;
+    document.getElementById('result').classList.add('show');
+    document.getElementById('result').scrollIntoView({ behavior: 'smooth' });
+}
+</script>
+</body>
+</html>
